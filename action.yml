@@ -1,0 +1,52 @@
+name: 'Causabi GEO Optimizer'
+description: 'Check AI-search crawler readiness (robots.txt, Schema.org, FAQ schema) of a site in CI.'
+author: 'Causabi'
+
+branding:
+  icon: 'search'
+  color: 'purple'
+
+inputs:
+  url:
+    description: 'URL to check (e.g. https://example.com)'
+    required: true
+  min-score:
+    description: 'Minimum AI Readiness Score (0-100) required to pass the job. 0 = never fail, only report.'
+    required: false
+    default: '0'
+  api-url:
+    description: 'Causabi API base URL (advanced/internal use only — leave default for the public CLI check)'
+    required: false
+    default: ''
+  causabi-geo-version:
+    description: 'Pinned version of the causabi-geo PyPI package to install'
+    required: false
+    default: '0.2.1'
+
+outputs:
+  score:
+    description: 'AI Readiness Score (0-100)'
+    value: ${{ steps.run-check.outputs.score }}
+  grade:
+    description: 'Letter grade (A-F)'
+    value: ${{ steps.run-check.outputs.grade }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+
+    - name: Install causabi-geo
+      shell: bash
+      run: pip install "causabi-geo==${{ inputs.causabi-geo-version }}"
+
+    - name: Run GEO readiness check
+      id: run-check
+      shell: bash
+      env:
+        CHECK_URL: ${{ inputs.url }}
+        MIN_SCORE: ${{ inputs.min-score }}
+      run: "${{ github.action_path }}/scripts/run-check.sh"
